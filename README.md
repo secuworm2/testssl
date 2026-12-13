@@ -1,4 +1,4 @@
-# testssl.py — Windows용 testssl.sh 파이썬 버전
+# testssl.py
 
 [testssl.sh](https://testssl.sh/)의 주요 기능을 **순수 Python**으로 옮긴 TLS/SSL 서버 점검 도구입니다.
 bash, WSL, Cygwin, OpenSSL 바이너리 없이 Windows에 설치된 Python만으로 실행됩니다.
