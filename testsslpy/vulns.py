@@ -187,8 +187,44 @@ class Vulns:
                         "CVE-2009-3555")
             else:
                 self._r(label, "test failed", "WARN", "secure_renego")
-        self._r("Secure Client-Initiated Renegotiation",
-                "not tested (not possible with Python's ssl module)", "INFO", "secure_client_renego")
+        self.client_renegotiation(k)
+
+    def client_renegotiation(self, k):
+        from . import renego
+        label, cve, id_ = "Secure Client-Initiated Renegotiation", "CVE-2011-1473", "secure_client_renego"
+        if not k:
+            return self._r(label, "not vulnerable (OK)", "OK", id_, cve)
+        if self.s.client_auth:
+            return self._r(label, "client x509-based authentication prevents this from being tested",
+                           "WARN", id_, cve)
+        if not renego.available():
+            return self._r(label, "not tested (%s)" % renego.load_error(), "WARN", id_, cve)
+        http = self.s.service == "HTTP"
+        attempts = 10 if http else 1           # testssl.sh: SSL_RENEG_ATTEMPTS / non-HTTP: 1
+        tries = attempts + 1
+        limit = attempts * 3 + 3
+        r = renego.client_renegotiation(self.t, tries, total_timeout=limit)
+        if r.get("error"):
+            return self._r(label, "test failed (%s)" % r["error"], "WARN", id_, cve)
+        n, outcome = r["successes"], r["outcome"]
+        if not http:
+            if n >= 1:
+                return self._r(label, "VULNERABLE (NOT ok), potential DoS threat", "MEDIUM", id_, cve)
+            if outcome == "timeout":
+                return self._r(label, "likely not vulnerable (OK), timed out (%ds)" % limit, "OK", id_, cve)
+            return self._r(label, "not vulnerable (OK)", "OK", id_, cve)
+        if outcome == "done":
+            return self._r(label, "VULNERABLE (NOT ok), DoS threat (%d attempts)" % attempts,
+                           "HIGH", id_, cve)
+        if n == 0:
+            if outcome == "timeout":
+                return self._r(label, "likely not vulnerable (OK), timed out (%ds)" % limit, "OK", id_, cve)
+            return self._r(label, "not vulnerable (OK)", "OK", id_, cve)
+        if outcome == "timeout":
+            return self._r(label, "not vulnerable (OK) -- mitigated (%d successful reneg within %d in "
+                           "%ds(timeout))" % (n, attempts, limit), "OK", id_, cve)
+        return self._r(label, "not vulnerable (OK) -- mitigated (disconnect after %d/%d attempts)"
+                       % (n, attempts), "OK", id_, cve)
 
     # ------------------------------------------------------------------ CRIME
     def crime(self):

@@ -286,6 +286,8 @@ def read_response(sock, want="done", timeout=None):
                 if len(payload) >= 2:
                     resp.alert = (payload[0], payload[1])
                 break
+            if ctype == 20 and not resp.server_hello:
+                continue  # middlebox compat CCS after a HelloRetryRequest
             if ctype == 20 or ctype == 23:
                 break  # TLS 1.3 middlebox compat CCS / encrypted data
             if ctype != 22:

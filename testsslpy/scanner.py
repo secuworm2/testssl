@@ -71,6 +71,7 @@ class Scanner:
         self.server_order = {}      # key -> True/False/None
         self.service = ""
         self.service_err = ""
+        self.client_auth = False
         self.http_headers = None
         self.http_status = ""
         self.certs = []             # list of dict(chain=[Certificate], au=..., resp=Response)
@@ -674,6 +675,7 @@ class Scanner:
                      "TLS_timestamp")
         # client authentication
         cr = r12.cert_request if r12 else False
+        self.client_auth = cr
         o.result("Client Authentication", "requested (certificate request sent)" if cr else "none",
                  "INFO", "clientAuth")
         # certificates

@@ -31,6 +31,7 @@ python testssl.py --file targets.txt          # 여러 대상(한 줄에 하나�
 | `-S, --server-defaults` | TLS 확장, 세션 티켓/재개, ALPN/NPN, 인증서 상세 정보(RSA/ECDSA 다중 인증서, OCSP stapling, CT, 체인) |
 | `-P, --server-preference` | 프로토콜별 cipher 목록과 서버 우선순위 |
 | `-E, --cipher-per-proto` | 프로토콜별 cipher 목록 (강도순) |
+| `-c, --client-simulation` | 클라이언트 시뮬레이션 (브라우저/OS별 협상 결과) |
 | `-9, --full` | 전체 검사 + `-E` (프로토콜별 허용 cipher 목록 포함) |
 | `-e, --each-cipher` | 지원하는 전체 cipher 목록 |
 | `-h, --header` | HSTS, HPKP, 서버/애플리케이션 배너, 쿠키, 보안 헤더, 리버스 프록시 |
@@ -56,16 +57,20 @@ testsslpy/
   x509.py             의존성 없는 X.509 DER 파서
   scanner.py          프로토콜/cipher/FS/서버 기본값/인증서/HTTP 헤더
   vulns.py            취약점 검사
+  renego.py           클라이언트 측 재협상 검사 (libssl ctypes)
+  clientsim.py        클라이언트 시뮬레이션
+  clientsim_data.py   클라이언트 ClientHello 데이터 (testssl.sh에서 변환)
   rating.py           등급 산정
   output.py           색상 콘솔, JSON/CSV/HTML/로그 출력
 ```
 
 ## testssl.sh와의 차이 및 제한 사항
 
-- **Client simulation**(브라우저별 핸드셰이크 시뮬레이션)과 Ticketbleed, Winshock, Opossum,
-  GREASE 검사, DNS CAA 조회는 구현하지 않았습니다.
-- **클라이언트 측 재협상**(Secure Client-Initiated Renegotiation)은 Python `ssl` 모듈이
-  재협상을 지원하지 않아 검사하지 않습니다. 서버의 RFC 5746 지원 여부는 검사합니다.
+- Ticketbleed, Winshock, Opossum, GREASE 검사, DNS CAA 조회는 구현하지 않았습니다.
+- **Client simulation**은 testssl.sh 3.2의 클라이언트 데이터(`etc/client-simulation.txt`) 중
+  기본 표시 대상(current) 35개 클라이언트의 실제 ClientHello를 그대로 재전송합니다.
+- **클라이언트 측 재협상**(Secure Client-Initiated Renegotiation)은 Python에 포함된 OpenSSL
+  라이브러리(libssl)를 ctypes로 직접 호출해 검사합니다(testssl.sh의 `s_client` + `R`과 같은 방식).
 - 일부 항목(세션 재개, ALPN, HTTP 헤더, 신뢰 체인 검증)은 Python `ssl`(로컬 OpenSSL)을 사용합니다.
   서버가 RC4만 지원하는 경우처럼 로컬 OpenSSL로 연결할 수 없으면 이 항목들은 건너뜁니다.
   소켓 기반 검사(프로토콜, cipher, 취약점)는 이 영향을 받지 않습니다.

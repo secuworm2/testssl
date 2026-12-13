@@ -54,6 +54,8 @@ def build_parser():
                    help="checks each local cipher remotely")
     g.add_argument("-E", "--cipher-per-proto", dest="cipher_per_proto", action="store_true",
                    help="checks those per protocol")
+    g.add_argument("-c", "--client-simulation", dest="client_sim", action="store_true",
+                   help="test client simulations, see which client negotiates with which cipher")
     g.add_argument("-9", "--full", dest="full", action="store_true",
                    help="full run plus ciphers per protocol (-E)")
     g.add_argument("-U", "--vulnerable", "--vulnerabilities", dest="vulnerable", action="store_true",
@@ -206,7 +208,7 @@ def scan_ip(args, host, ip, port, path, o):
     o.add("service", "INFO", sc.service or "unknown")
 
     single = [args.protocols, args.std, args.fs, args.preference, args.defaults, args.header,
-              args.each_cipher, args.cipher_per_proto, args.vulnerable, args.rating] + \
+              args.each_cipher, args.cipher_per_proto, args.vulnerable, args.rating, args.client_sim] + \
              [getattr(args, f) for f in VULN_FLAGS]
     full = not any(single) or args.full
     if args.full:
@@ -252,6 +254,9 @@ def scan_ip(args, host, ip, port, path, o):
                 except Exception:
                     pass
             Vulns(sc).run_all(which)
+        if full or args.client_sim:
+            from . import clientsim
+            clientsim.run(sc)
         if full or args.rating:
             if not sc.certs:
                 import io, contextlib
